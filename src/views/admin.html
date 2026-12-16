@@ -70,7 +70,7 @@
                     <div class="total"><span>Debería haber en el cajón</span><b id="cuadre-esperado">S/ 0.00</b></div>
                 </div>
                 <div class="cuadre-count">
-                    <input type="number" id="cuadre-contado" class="ui-field num" step="0.10" min="0" inputmode="decimal" placeholder="¿Cuánto contaste?">
+                    <input type="number" id="cuadre-contado" class="ui-field num" step="any" min="0" inputmode="decimal" placeholder="¿Cuánto contaste?">
                     <span class="cuadre-diff" id="cuadre-diff">Cuenta el cajón</span>
                 </div>
             </div>
@@ -79,7 +79,7 @@
         <div class="ui-row-wrap">
             <form class="ui-card ui-card--ink adm-cash-form" id="cash-withdraw-form" autocomplete="off" style="flex:1 1 360px;padding:26px;gap:14px">
                 <div class="ui-card-title">Registrar retiro</div>
-                <input type="number" id="cash-amount" class="dark-field xl" min="0.10" step="0.10" placeholder="0.00" inputmode="decimal" required>
+                <input type="number" id="cash-amount" class="dark-field xl" min="0.10" step="any" placeholder="0.00" inputmode="decimal" required>
                 <span class="dark-label">Sale de</span>
                 <input type="hidden" id="cash-source" value="Caja">
                 <div class="ui-opt-grid" id="cash-source-opts">
@@ -366,7 +366,7 @@
                         <div class="cfg-head"><div class="ui-card-title">Reparación express · atajos</div><p class="ui-card-sub">Arreglos rápidos que se cobran al momento. Aparecen como botones en <b>Reparaciones → Express</b>.</p></div>
                         <form class="xs-add" id="xs-add-form" autocomplete="off">
                             <input type="text" id="xs-new-title" class="ui-field" placeholder="Título (ej. Cambio de pin de carga)" maxlength="80" required>
-                            <label class="xs-price"><span>S/</span><input type="number" id="xs-new-price" class="ui-field" placeholder="0.00" min="0.10" step="0.50" required></label>
+                            <label class="xs-price"><span>S/</span><input type="number" id="xs-new-price" class="ui-field" placeholder="0.00" min="0.10" step="any" required></label>
                             <button type="submit" class="ui-pill sm" style="height:46px;padding:0 18px">Añadir</button>
                         </form>
                         <div id="express-shortcuts-list" class="xs-list"></div>

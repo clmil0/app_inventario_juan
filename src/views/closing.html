@@ -1,0 +1,93 @@
+<div class="ui-view closing-view">
+    <section class="ui-head cc-head" data-anim="1">
+        <div class="cc-title">
+            <h1 class="ui-h1">Cierre de caja</h1>
+            <span class="cc-sub" id="cc-sub"></span>
+        </div>
+        <div class="ui-seg" id="cc-tabs">
+            <button data-tab="close" class="active">Cerrar el día</button>
+            <button data-tab="hist">Cierres anteriores <span class="n" id="cc-pending-n"></span></button>
+        </div>
+    </section>
+
+    <section class="cc-layout" id="cc-close" data-anim="2">
+        <div class="cc-main">
+            <div class="cc-step">
+                <span class="cc-step-n">1</span>
+                <div class="cc-step-txt">
+                    <span>Cuenta cada medio de pago y escribe lo que tienes</span>
+                    <small>Efectivo: cuenta el cajón. Yape/Plin y transferencias: revisa el historial del celular. Tarjeta: usa el reporte del POS.</small>
+                </div>
+            </div>
+
+            <div id="cc-methods" class="cc-methods"></div>
+
+            <div class="ui-card cc-moves">
+                <div class="ui-card-head">
+                    <div class="ui-card-title">Movimientos de hoy <span class="cc-muted" id="cc-mov-count"></span></div>
+                    <div class="ui-chips" id="cc-filters"></div>
+                </div>
+                <div class="cc-table-wrap">
+                    <div class="cc-table">
+                        <div class="cc-tr cc-th"><span>Hora</span><span>Detalle</span><span>Atendió</span><span>Medio</span><span class="r">Monto</span></div>
+                        <div id="cc-mov-rows"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <aside class="cc-aside" id="cc-aside">
+            <div id="cc-form">
+                <div class="cc-aside-head">
+                    <div class="cc-aside-title">Resumen del cierre</div>
+                    <span class="cc-badge orange" id="cc-progress"></span>
+                </div>
+                <div class="cc-sum">
+                    <div class="cc-sum-row cc-sum-th"><span>Medio</span><span class="r">Debe haber</span><span class="r">Contado</span><span></span></div>
+                    <div id="cc-sum-rows"></div>
+                    <div class="cc-sum-total">
+                        <span>Total del día</span>
+                        <span class="cc-sum-total-v"><span id="cc-total-counted"></span><small id="cc-total-expected"></small></span>
+                    </div>
+                </div>
+                <div class="cc-diff-box"><span>Diferencia</span><b id="cc-total-diff">—</b></div>
+
+                <div class="cc-fieldset">
+                    <span class="cc-label">¿Quién cierra? *</span>
+                    <div class="cc-closers" id="cc-closers"></div>
+                </div>
+
+                <div class="cc-fieldset">
+                    <span class="cc-label">Dejar en el cajón para mañana (fondo)</span>
+                    <input type="number" id="cc-fondo" class="cc-dark-field" min="0" step="any" inputmode="decimal">
+                    <span class="cc-help" id="cc-handover"></span>
+                </div>
+
+                <div class="cc-fieldset">
+                    <span class="cc-label" id="cc-note-label">Nota (opcional)</span>
+                    <input type="text" id="cc-note" class="cc-dark-field" maxlength="200" placeholder="ej. di S/ 5 de más de vuelto a un cliente">
+                </div>
+
+                <div class="cc-checks" id="cc-checks"></div>
+
+                <button type="button" class="cc-close-btn" id="cc-close-btn" disabled>Cerrar caja del día</button>
+                <span class="cc-help center">Al cerrar, el administrador recibe el cierre para validarlo.</span>
+            </div>
+
+            <div id="cc-done" class="hidden"></div>
+        </aside>
+    </section>
+
+    <section class="ui-card cc-hist hidden" id="cc-hist" data-anim="2">
+        <div class="ui-card-head">
+            <div class="ui-card-title">Cierres anteriores</div>
+            <span class="cc-muted" id="cc-hist-hint">Solo el administrador puede validar un cierre</span>
+        </div>
+        <div class="cc-table-wrap">
+            <div class="cc-table wide">
+                <div class="cc-tr cc-th h"><span>Fecha</span><span>Cerró</span><span class="r">Debía haber</span><span class="r">Contado</span><span>Resultado</span><span>Nota</span><span>Estado</span></div>
+                <div id="cc-hist-rows"></div>
+            </div>
+        </div>
+    </section>
+</div>

@@ -913,6 +913,19 @@ body.theme-dark .dt-opt input:checked + .box svg { stroke: #121214; }
 .xs-move .ui-icon-btn { width: 26px; height: 20px; font-size: 11px; border-radius: 8px; }
 .xs-move .ui-icon-btn:disabled { opacity: .25; }
 .xs-row .ui-field { height: 44px; }
+.xs-row { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.xs-supplies { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.xs-sup-h { color: var(--muted); }
+.xs-sup-none { color: var(--dim); }
+.xs-supply { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px; border-radius: 999px; background: var(--fill); }
+.xs-supply b { font-weight: 600; }
+.xs-supply.low { background: rgba(214, 69, 27, .12); color: var(--orange-ink); }
+.xs-supply button { border: none; background: transparent; color: inherit; opacity: .6; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; }
+.xs-supply button:hover { opacity: 1; background: var(--fill); }
+.xs-sup-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.xs-sup-pick .xs-sup-prod { flex: 1 1 240px; min-width: 0; height: 40px !important; }
+.xs-sup-pick .xs-sup-qty { width: 70px; height: 40px !important; }
+.xr-supplies { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Reparación express */
 .ui-btn .ic.yellow { background: var(--yellow); }
@@ -925,6 +938,7 @@ body.theme-dark .dt-opt input:checked + .box svg { stroke: #121214; }
 .xr-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; padding: 2px; }
 .xr-sc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: all .2s; min-height: 64px; }
 .xr-sc span { font-size: 13px; line-height: 1.3; }
+.xr-sc small { font-size: 11px; opacity: .65; }
 .xr-sc b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .xr-sc:hover { background: var(--hover-bg); }
 .xr-sc.active { background: var(--surface-ink); color: #fff; border-color: var(--surface-ink); }

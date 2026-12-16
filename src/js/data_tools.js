@@ -266,13 +266,41 @@ async function openResetModal() {
 
 // ═════════════ ATAJOS DE REPARACIÓN EXPRESS ═════════════
 let shortcuts = [];
+let supplyProducts = []; // productos activos que se pueden usar como insumo
+let supplyPickerFor = null; // id del atajo con el selector de insumo abierto
 
 async function loadShortcuts() {
     try {
-        const r = await fetch('/api/admin/express-shortcuts');
+        const [r, p] = await Promise.all([fetch('/api/admin/express-shortcuts'), fetch('/api/products')]);
         shortcuts = r.ok ? await r.json() : [];
+        supplyProducts = p.ok ? await p.json() : [];
     } catch { shortcuts = []; }
     renderShortcuts();
+}
+
+async function saveSupplies(id, supplies) {
+    try {
+        await shortcutRequest('PUT', `/api/admin/express-shortcuts/${id}/supplies`, {
+            supplies: supplies.map(x => ({ product_id: x.product_id, quantity: x.quantity }))
+        });
+        await loadShortcuts();
+    } catch (e) { showToast(e.message, 'error'); }
+}
+
+function suppliesHtml(s) {
+    const chips = (s.supplies || []).map((x, j) => `<span class="xs-supply${x.stock < x.quantity ? ' low' : ''}" title="Stock actual: ${x.stock}">
+            ${esc(x.name)} <b>×${x.quantity}</b>${x.stock < x.quantity ? ' · sin stock' : ''}
+            <button type="button" data-xs-sup-del="${s.id}:${j}" aria-label="Quitar insumo">✕</button></span>`).join('');
+    const picker = supplyPickerFor === s.id ? `<span class="xs-sup-pick">
+            <select class="ui-field xs-sup-prod" aria-label="Producto">
+                <option value="">Elige el insumo…</option>
+                ${supplyProducts.map(p => `<option value="${p.id}">${esc(p.name)}${p.code ? ' · ' + esc(p.code) : ''} (stock ${p.stock})</option>`).join('')}
+            </select>
+            <input type="number" class="ui-field xs-sup-qty" value="1" min="1" max="99" step="1" aria-label="Cantidad">
+            <button type="button" class="ui-mini" data-xs-sup-ok="${s.id}">Añadir</button>
+            <button type="button" class="ui-mini" data-xs-sup-cancel>Cancelar</button></span>`
+        : `<button type="button" class="ui-mini" data-xs-sup-add="${s.id}">+ Insumo</button>`;
+    return `<div class="xs-supplies"><span class="xs-sup-h">Insumos que se descuentan al cobrar:</span>${chips || '<span class="xs-sup-none">ninguno</span>'}${picker}</div>`;
 }
 
 async function shortcutRequest(method, url, body) {
@@ -297,9 +325,32 @@ function renderShortcuts() {
                 <button class="ui-icon-btn sm" data-xs-down="${i}" ${i === shortcuts.length - 1 ? 'disabled' : ''} title="Bajar">↓</button>
             </div>
             <input type="text" class="ui-field xs-title" value="${esc(s.title)}" maxlength="80" aria-label="Título">
-            <label class="xs-price"><span>S/</span><input type="number" class="ui-field xs-amount" value="${s.price}" min="0.10" step="0.50" aria-label="Precio"></label>
+            <label class="xs-price"><span>S/</span><input type="number" class="ui-field xs-amount" value="${s.price}" min="0.10" step="any" aria-label="Precio"></label>
             <button class="ui-mini danger" data-xs-del="${s.id}">Quitar</button>
+            ${suppliesHtml(s)}
         </div>`).join('');
+    host.querySelectorAll('[data-xs-sup-add]').forEach(b => b.addEventListener('click', () => {
+        supplyPickerFor = Number(b.dataset.xsSupAdd);
+        renderShortcuts();
+        host.querySelector('.xs-sup-prod')?.focus();
+    }));
+    host.querySelectorAll('[data-xs-sup-cancel]').forEach(b => b.addEventListener('click', () => { supplyPickerFor = null; renderShortcuts(); }));
+    host.querySelectorAll('[data-xs-sup-ok]').forEach(b => b.addEventListener('click', () => {
+        const id = Number(b.dataset.xsSupOk);
+        const wrap = b.closest('.xs-sup-pick');
+        const productId = Number(wrap.querySelector('.xs-sup-prod').value);
+        const qty = parseInt(wrap.querySelector('.xs-sup-qty').value);
+        if (!productId) return showToast('Elige el producto que se usa como insumo', 'error');
+        if (!(qty >= 1 && qty <= 99)) return showToast('La cantidad debe ser de 1 a 99', 'error');
+        const cur = shortcuts.find(x => x.id === id);
+        supplyPickerFor = null;
+        saveSupplies(id, [...(cur?.supplies || []), { product_id: productId, quantity: qty }]);
+    }));
+    host.querySelectorAll('[data-xs-sup-del]').forEach(b => b.addEventListener('click', () => {
+        const [id, j] = b.dataset.xsSupDel.split(':').map(Number);
+        const cur = shortcuts.find(x => x.id === id);
+        if (cur) saveSupplies(id, cur.supplies.filter((_, k) => k !== j));
+    }));
     host.querySelectorAll('.xs-row').forEach(row => {
         const id = Number(row.dataset.id);
         const save = async () => {

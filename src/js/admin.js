@@ -2,7 +2,7 @@ import { supabase, getSession, clearSession, fmt, showToast } from './supabase.j
 import { safeAdd, safeSubtract, safeMultiply } from './math.js';
 import { buildProfitEvents, cashDrawerMovements, sumBy, PAYMENT_METHODS } from './finance.js';
 import { chartInstances } from './dashboard.js';
-import { icon, money, parseDate, fmtDay, fmtTime, stagger } from './ui.js';
+import { icon, money, parseDate, fmtDay, fmtTime, stagger, esc, openModal, closeModal, shake } from './ui.js';
 import { printHtml } from './receipts.js';
 import { fetchMediaSummary, mediaCoverCellHtml, openMediaGallery } from './media.js';
 import { bindDataTools, showConfigGroup } from './data_tools.js';
@@ -118,7 +118,7 @@ export function setAdminProducts(list) {
     adminAllProducts = list || [];
 }
 
-export { openNewProductModal, openAddStock, openEditProduct, openPriceHistory };
+export { openNewProductModal, openAddStock, openSubtractStock, openEditProduct, openPriceHistory };
 
 export function bindAdminEvents() {
     bindProductModals();
@@ -307,6 +307,7 @@ function renderAdminProductsTable(products) {
             <span class="adm-actions">
                 <button class="ui-mini" title="Fotos y videos del producto" data-gallery="${p.id}">${icon('M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 13, 2.2)}Fotos</button>
                 <button class="ui-mini" title="Añadir stock" onclick="openAddStock(${p.id})">+ Stock</button>
+                <button class="ui-mini" title="Restar stock por desajuste (no es venta)" onclick="openSubtractStock(${p.id})">− Stock</button>
                 <button class="ui-mini" title="Editar producto y precio" onclick="openEditProduct(${p.id})">Editar</button>
                 <button class="ui-icon-btn xs" title="Historial de precios" onclick="openPriceHistory(${p.id})">${icon('history', 14, 2)}</button>
             </span>
@@ -389,6 +390,81 @@ function updateAddStockPreview() {
     const revEl = document.getElementById('as-pv-rev');
     if (revEl) { revEl.textContent = `${rev >= 0 ? '+' : '−'}${fmt(Math.abs(rev))}`; revEl.style.color = rev < 0 ? 'var(--yellow)' : 'var(--blue-soft)'; }
     set('save-add-stock-btn', qty === 1 ? 'Agregar 1 unidad' : `Agregar ${qty} unidades`);
+}
+
+// Restar stock para nivelar un desajuste: no es venta ni insumo, no toca la caja ni la ganancia
+const SUBTRACT_REASONS = ['Conteo físico no coincide', 'Producto dañado', 'Pérdida o robo', 'Otro'];
+
+function openSubtractStock(productId) {
+    const p = findAdminProduct(productId);
+    if (!p) return;
+    const stock = parseInt(p.stock) || 0;
+    if (stock <= 0) return showToast(`"${p.name}" no tiene stock que restar`, 'error');
+    let reason = '';
+    const modal = openModal('subtract-stock-modal', {
+        label: [`Cód. ${p.code}`, p.category_name, p.brand].filter(Boolean).join(' · '), title: 'Restar stock', width: 520,
+        body: `
+        <div style="font-size:15px">${esc(p.name)}</div>
+        <p class="ui-card-sub" style="margin:0">Solo para corregir el inventario cuando el stock del sistema no coincide con lo que hay. No es una venta ni un uso en reparación: no entra a la caja ni a la ganancia.</p>
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="ui-label">Cantidad a restar <span style="color:var(--dim)">· hay ${stock}</span></span>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <div class="np-stepper im-qty"><button type="button" data-step="sub-stock-amount" data-d="-1" data-min="1">−</button><input type="number" id="sub-stock-amount" min="1" max="${stock}" step="1" value="1"><button type="button" data-step="sub-stock-amount" data-d="1">+</button></div>
+                <span class="ui-card-sub" id="sub-stock-after"></span>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px" id="sub-stock-reasons"><span class="ui-label">Motivo *</span>
+            <div class="ui-chips">${SUBTRACT_REASONS.map(r => `<button type="button" class="ui-chip" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="ui-label" id="sub-stock-notes-label">Detalle <span style="color:var(--dim)">· opcional</span></span>
+            <input type="text" id="sub-stock-notes" class="ui-field" maxlength="200" placeholder="Ej: en el conteo del sábado había 3, el sistema decía 5"></div>
+        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:4px">
+            <button type="button" class="ui-pill outline" data-close-modal="subtract-stock-modal">Cancelar</button>
+            <button type="button" class="ui-pill orange" id="sub-stock-save">Restar 1 unidad</button>
+        </div>`
+    });
+    const qtyEl = modal.querySelector('#sub-stock-amount');
+    const notesEl = modal.querySelector('#sub-stock-notes');
+    const saveBtn = modal.querySelector('#sub-stock-save');
+    const sync = () => {
+        let qty = parseInt(qtyEl.value) || 0;
+        if (qty > stock) { qty = stock; qtyEl.value = stock; }
+        modal.querySelector('#sub-stock-after').textContent = qty > 0 ? `Quedarán ${stock - qty}` : '';
+        saveBtn.textContent = qty === 1 ? 'Restar 1 unidad' : `Restar ${qty} unidades`;
+        modal.querySelector('#sub-stock-notes-label').innerHTML = reason === 'Otro' ? 'Detalle *' : 'Detalle <span style="color:var(--dim)">· opcional</span>';
+    };
+    qtyEl.addEventListener('input', sync);
+    modal.querySelectorAll('[data-reason]').forEach(b => b.addEventListener('click', () => {
+        reason = b.dataset.reason;
+        modal.querySelectorAll('[data-reason]').forEach(x => x.classList.toggle('active', x === b));
+        sync();
+        if (reason === 'Otro') notesEl.focus();
+    }));
+    saveBtn.addEventListener('click', async () => {
+        const qty = Number(qtyEl.value);
+        const notes = notesEl.value.trim();
+        if (!Number.isInteger(qty) || qty <= 0 || qty > stock) { showToast(`Ingresa una cantidad entera de 1 a ${stock}`, 'error'); shake(qtyEl.closest('.np-stepper')); return; }
+        if (!reason) { showToast('Elige el motivo del ajuste', 'error'); shake(modal.querySelector('#sub-stock-reasons')); return; }
+        if (reason === 'Otro' && notes.length < 3) { showToast('Escribe el detalle del ajuste', 'error'); notesEl.focus(); return; }
+        saveBtn.disabled = true;
+        try {
+            const session = getSession();
+            const res = await fetch('/api/admin/stock/subtract', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product_id: productId, quantity: qty, reason, notes, user: session?.profile?.username || 'admin' })
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(out.error || 'Error de conexión');
+            closeModal('subtract-stock-modal');
+            showToast(`Stock ajustado · ahora hay ${out.new_stock}`);
+            await loadAdminProducts();
+            await loadStockAudit();
+        } catch (e) {
+            showToast('No se pudo restar el stock: ' + e.message, 'error');
+            saveBtn.disabled = false;
+        }
+    });
+    sync();
+    setTimeout(() => qtyEl.select(), 60);
 }
 
 async function confirmAddStock() {
@@ -517,7 +593,7 @@ async function loadStockAudit() {
     } catch (e) { console.error(e); }
 }
 
-const MOVE_TAG = { VENTA: 'Venta', USO_EN_REPARACION: 'Taller', INGRESO_PROVEEDOR: 'Ingreso', AJUSTE_MERMA: 'Merma', DEVOLUCION_CLIENTE: 'Devolución' };
+const MOVE_TAG = { VENTA: 'Venta', USO_EN_REPARACION: 'Taller', INGRESO_PROVEEDOR: 'Ingreso', AJUSTE_MERMA: 'Ajuste', DEVOLUCION_CLIENTE: 'Devolución' };
 
 function renderStockAudit() {
     const body = document.getElementById("audit-tbody");
@@ -1930,6 +2006,7 @@ export function openProductGallery(productId, { onChange } = {}) {
 }
 
 window.openAddStock = openAddStock;
+window.openSubtractStock = openSubtractStock;
 window.openPriceHistory = openPriceHistory;
 window.openEditProduct = openEditProduct;
 window.editCategory = editCategory;

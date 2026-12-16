@@ -549,7 +549,7 @@ function addRepairItemBlock() {
     const priceRow = document.createElement('div');
     priceRow.className = 'nr-price-row';
     priceRow.dataset.for = repairItemCount;
-    priceRow.innerHTML = `<span class="n"></span><span class="d"><span class="dev"></span><small class="flt"></small></span><label class="nr-price-in"><span>S/</span><input type="number" class="item-total" placeholder="0" min="0" step="0.50" inputmode="decimal"></label>`;
+    priceRow.innerHTML = `<span class="n"></span><span class="d"><span class="dev"></span><small class="flt"></small></span><label class="nr-price-in"><span>S/</span><input type="number" class="item-total" placeholder="0" min="0" step="any" inputmode="decimal"></label>`;
     document.getElementById('nr-summary')?.appendChild(priceRow);
     block.priceRow = priceRow;
 
@@ -589,7 +589,7 @@ function addRepairItemBlock() {
                 <span class="ui-label">Pagos a terceros</span>
                 <div class="cost-form-row" style="display:flex;gap:6px">
                     <input type="text" class="inline-cost-concept ui-field sand" placeholder="Concepto" style="flex:1;height:42px;font-size:14px">
-                    <input type="number" class="inline-cost-amount ui-field sand" placeholder="S/" min="0" step="1" style="width:80px;height:42px;font-size:14px">
+                    <input type="number" class="inline-cost-amount ui-field sand" placeholder="S/" min="0" step="any" style="width:80px;height:42px;font-size:14px">
                     <button type="button" class="add-inline-cost-btn ui-pill sm" style="height:42px">Agregar</button>
                 </div>
                 <div class="inline-costs-tbody nr-mini-list"></div>

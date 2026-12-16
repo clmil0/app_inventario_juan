@@ -113,9 +113,11 @@ body.theme-dark .md-btn { border-color: rgba(255, 255, 255, .2); }
 .pv-stage video { max-width: 100%; max-height: 100%; border-radius: 20px; background: #000; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
 
 /* Columnas nuevas en tablas */
-.adm-prod-table .ui-thead, .adm-prod-table .ui-tr { grid-template-columns: 52px minmax(200px, 2fr) 100px 120px 90px 100px 60px 50px 250px; }
-.adm-prod-table { min-width: 1060px; }
-.inv-table .ui-thead, .inv-table .ui-tr { grid-template-columns: 44px minmax(200px, 2.4fr) minmax(110px, 1fr) 84px 84px minmax(130px, 1fr) 64px 90px 36px; }
+.adm-prod-table .ui-thead, .adm-prod-table .ui-tr { grid-template-columns: 52px minmax(200px, 2fr) 100px 120px 90px 100px 60px 50px 320px; }
+.adm-prod-table { min-width: 1130px; }
+.inv-table .ui-thead, .inv-table .ui-tr { grid-template-columns: 44px minmax(200px, 2.4fr) minmax(110px, 1fr) 84px 84px minmax(130px, 1fr) 64px 90px 76px; }
+.inv-stock-btns { display: flex; gap: 4px; justify-content: flex-end; }
+.inv-stock-btns .ui-icon-btn:disabled { opacity: .3; cursor: default; }
 .inv-table { min-width: 940px; }
 .rep-table .ui-thead, .rep-table .ui-tr { grid-template-columns: 130px minmax(140px, 1fr) minmax(220px, 1.6fr) 150px 170px 90px 90px 90px 40px; }
 .rep-table { min-width: 1160px; }

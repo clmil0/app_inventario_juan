@@ -265,6 +265,26 @@ CREATE TABLE IF NOT EXISTS cash_openings (
   updated_at TEXT NOT NULL
 );
 
+-- Cierre de caja del día: lo que se contó en cada medio de pago frente a lo que debía haber.
+-- Una fila por día. Mientras está PENDIENTE quien cerró puede corregirlo; el administrador lo VALIDA.
+-- expected_json / counted_json: { "Caja": 0, "Yape/Plin": 0, "Transferencia": 0, "POS": 0 }
+CREATE TABLE IF NOT EXISTS cash_closings (
+  business_date TEXT PRIMARY KEY,
+  closer_name TEXT NOT NULL,
+  expected_json TEXT NOT NULL DEFAULT '{}',
+  counted_json TEXT NOT NULL DEFAULT '{}',
+  total_expected REAL NOT NULL DEFAULT 0,
+  total_counted REAL NOT NULL DEFAULT 0,
+  difference REAL NOT NULL DEFAULT 0,
+  fondo_next REAL NOT NULL DEFAULT 0 CHECK (fondo_next >= 0),
+  hand_over REAL NOT NULL DEFAULT 0,
+  note TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (status IN ('PENDIENTE', 'VALIDADO')),
+  validated_by TEXT,
+  validated_at TEXT,
+  closed_at TEXT NOT NULL
+);
+
 -- Atajos de reparación express (título y precio), configurables desde Administración
 CREATE TABLE IF NOT EXISTS express_shortcuts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -330,7 +350,9 @@ function migrateLegacyImages(db) {
 
 // Columnas agregadas después de la primera versión (CREATE TABLE IF NOT EXISTS no las añade a una BD existente)
 const ADDED_COLUMNS = [
-  ['repairs', 'is_express', 'INTEGER DEFAULT 0']
+  ['repairs', 'is_express', 'INTEGER DEFAULT 0'],
+  // Insumos que se descuentan del inventario al cobrar el atajo: [{ "product_id": 1, "quantity": 1 }]
+  ['express_shortcuts', 'supplies', "TEXT DEFAULT '[]'"]
 ];
 
 function migrate(db) {

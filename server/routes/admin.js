@@ -26,6 +26,34 @@ router.post('/stock/add', (req, res) => {
     }
 });
 
+// Restar stock para nivelar un desajuste (conteo físico, dañado, pérdida). No es venta ni uso en reparación:
+// no genera ingreso ni gasto, solo baja el stock y queda en la auditoría como AJUSTE_MERMA con su motivo.
+router.post('/stock/subtract', (req, res) => {
+    const { product_id, quantity, reason, notes, user } = req.body || {};
+    const qty = Number(quantity);
+    const why = String(reason || '').trim().slice(0, 60);
+    const extra = String(notes || '').trim().slice(0, 200);
+    if (!Number.isInteger(qty) || qty <= 0) return res.status(400).json({ error: 'Ingresa una cantidad entera mayor a 0' });
+    if (!why) return res.status(400).json({ error: 'Indica el motivo del ajuste' });
+    try {
+        const result = db.transaction(() => {
+            const product = db.prepare('SELECT stock, name FROM products WHERE id = ?').get(Number(product_id));
+            if (!product) throw Object.assign(new Error('Producto no encontrado'), { status: 404 });
+            if (qty > product.stock) throw Object.assign(new Error(`Solo hay ${product.stock} en stock: no se puede restar ${qty}`), { status: 409 });
+            const newStock = product.stock - qty;
+            db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(newStock, Number(product_id));
+            db.prepare(`
+                INSERT INTO stock_audit (product_id, product_name, quantity_change, previous_stock, new_stock, operator_name, movement_type, notes)
+                VALUES (?, ?, ?, ?, ?, ?, 'AJUSTE_MERMA', ?)
+            `).run(Number(product_id), product.name, -qty, product.stock, newStock, user || 'admin', `Ajuste de stock: ${why}${extra ? ' · ' + extra : ''}`);
+            return { previous_stock: product.stock, new_stock: newStock };
+        })();
+        res.json({ success: true, ...result });
+    } catch (error) {
+        res.status(error.status || 500).json({ error: error.message });
+    }
+});
+
 // Obtener auditoría de stock
 router.get('/stock/audit', (req, res) => {
     try {
@@ -224,9 +252,22 @@ function readShortcut(body) {
     return { title, price };
 }
 
+// Insumos de un atajo con el nombre, stock y costo actuales del producto (los archivados se omiten)
+function withSupplies(row) {
+    let list = [];
+    try { list = JSON.parse(row.supplies || '[]'); } catch (e) { list = []; }
+    const get = db.prepare('SELECT id, name, stock, cost_price FROM products WHERE id = ? AND is_active = 1');
+    const supplies = (Array.isArray(list) ? list : []).map(x => {
+        const p = get.get(Number(x.product_id));
+        return p ? { product_id: p.id, quantity: Math.max(1, parseInt(x.quantity) || 1), name: p.name, stock: p.stock, cost_price: p.cost_price } : null;
+    }).filter(Boolean);
+    const { supplies: _raw, ...rest } = row;
+    return { ...rest, supplies };
+}
+
 router.get('/express-shortcuts', (req, res) => {
     try {
-        res.json(db.prepare('SELECT id, title, price, position FROM express_shortcuts ORDER BY position, id').all());
+        res.json(db.prepare('SELECT id, title, price, position, supplies FROM express_shortcuts ORDER BY position, id').all().map(withSupplies));
     } catch (error) {
         sendError(res, error);
     }
@@ -248,6 +289,29 @@ router.put('/express-shortcuts/:id', (req, res) => {
         const { title, price } = readShortcut(req.body);
         db.prepare('UPDATE express_shortcuts SET title = ?, price = ? WHERE id = ?').run(title, price, Number(req.params.id));
         res.json({ success: true });
+    } catch (error) {
+        sendError(res, error);
+    }
+});
+
+// Insumos del atajo: body { supplies: [{ product_id, quantity }] }
+router.put('/express-shortcuts/:id/supplies', (req, res) => {
+    try {
+        const raw = Array.isArray(req.body?.supplies) ? req.body.supplies : null;
+        if (!raw) throw Object.assign(new Error('Lista de insumos inválida'), { status: 400 });
+        if (raw.length > 10) throw Object.assign(new Error('Máximo 10 insumos por atajo'), { status: 400 });
+        const exists = db.prepare('SELECT id FROM products WHERE id = ? AND is_active = 1');
+        const merged = new Map();
+        for (const x of raw) {
+            const id = Number(x?.product_id), qty = parseInt(x?.quantity);
+            if (!exists.get(id)) throw Object.assign(new Error('Uno de los insumos ya no existe en el inventario'), { status: 400 });
+            if (!(qty >= 1 && qty <= 99)) throw Object.assign(new Error('La cantidad de cada insumo debe ser de 1 a 99'), { status: 400 });
+            merged.set(id, Math.min(99, (merged.get(id) || 0) + qty));
+        }
+        const supplies = [...merged].map(([product_id, quantity]) => ({ product_id, quantity }));
+        const info = db.prepare('UPDATE express_shortcuts SET supplies = ? WHERE id = ?').run(JSON.stringify(supplies), Number(req.params.id));
+        if (!info.changes) throw Object.assign(new Error('El atajo no existe'), { status: 404 });
+        res.json({ success: true, data: withSupplies(db.prepare('SELECT * FROM express_shortcuts WHERE id = ?').get(Number(req.params.id))) });
     } catch (error) {
         sendError(res, error);
     }

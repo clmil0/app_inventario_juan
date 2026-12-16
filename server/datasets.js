@@ -29,7 +29,7 @@ const MODULES = {
     },
     cash: {
         label: 'Caja y retiros',
-        tables: ['cash_movements', 'cash_openings']
+        tables: ['cash_movements', 'cash_openings', 'cash_closings']
     }
 };
 const MODULE_KEYS = Object.keys(MODULES);

@@ -1,7 +1,7 @@
 // Inventario: valor del stock, mezcla por categoría, niveles de stock y movimientos recientes.
 import { safeAdd, safeMultiply } from './math.js';
 import { esc, money, icon, parseDate, fmtDay, fmtTime, smoothPath, stagger, countTo } from './ui.js';
-import { bindProductModals, setAdminProducts, openNewProductModal, openAddStock, openEditProduct, openProductGallery } from './admin.js';
+import { bindProductModals, setAdminProducts, openNewProductModal, openAddStock, openSubtractStock, openEditProduct, openProductGallery } from './admin.js';
 import { fetchMediaSummary, mediaCoverCellHtml } from './media.js';
 
 let products = [], categories = [], audit = [], raw = null, media = {};
@@ -292,10 +292,11 @@ function renderRows(animate) {
             <span class="inv-level"><span class="ui-bar md"><span style="width:0%;background:${color}" data-w="${w.toFixed(1)}"></span></span><span style="color:${tag[1]}">${tag[0]}</span></span>
             <span class="r tnum" style="font-weight:500">${stock}<span style="color:var(--dim);font-weight:400">/${min}</span></span>
             <span class="r tnum muted">${money(stockValue(p), 0)}</span>
-            <button class="ui-icon-btn sm" data-add="${p.id}" title="Añadir stock">${icon('plus', 14, 2.2)}</button>
+            <span class="inv-stock-btns"><button class="ui-icon-btn sm" data-sub="${p.id}" title="Restar stock (ajuste, no es venta)" ${stock > 0 ? '' : 'disabled'}>${icon('M5 12h14', 14, 2.2)}</button><button class="ui-icon-btn sm" data-add="${p.id}" title="Añadir stock">${icon('plus', 14, 2.2)}</button></span>
         </div>`;
     }).join('');
     host.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { lastTouched = parseInt(b.dataset.add); openAddStock(lastTouched); }));
+    host.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { lastTouched = parseInt(b.dataset.sub); openSubtractStock(lastTouched); }));
     host.querySelectorAll('[data-gallery]').forEach(b => b.addEventListener('click', () => openProductGallery(parseInt(b.dataset.gallery), {
         onChange: m => { media = m || {}; renderRows(false); }
     })));
@@ -321,7 +322,7 @@ function renderMoves() {
         const cls = q > 0 ? 'in' : q < 0 ? 'out' : 'adj';
         const d = parseDate(a.created_at);
         const reason = a.reference_code === 'REINICIO' ? 'Reinicio de datos: vuelve al stock'
-            : (a.notes && a.movement_type === 'INGRESO_PROVEEDOR') ? a.notes : (MOVE_LABEL[a.movement_type] || 'Movimiento') + (a.reference_code ? ` ${a.reference_code}` : '');
+            : (a.notes && (a.movement_type === 'INGRESO_PROVEEDOR' || a.movement_type === 'AJUSTE_MERMA')) ? a.notes : (MOVE_LABEL[a.movement_type] || 'Movimiento') + (a.reference_code ? ` ${a.reference_code}` : '');
         return `<div class="inv-move">
             <span class="q ${cls}">${q > 0 ? '+' : q < 0 ? '−' : '±'}${Math.abs(q)}</span>
             <div class="ui-cell-2" style="flex:1"><span>${esc(a.product_name)}</span><small>${esc(reason)} · ${esc(a.operator_name || 'Sistema')}</small></div>

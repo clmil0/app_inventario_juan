@@ -5,6 +5,7 @@ import { loadSalesView, bindSalesEvents, applySalesIntent } from './sales.js';
 import { loadRepairs, bindRepairEvents } from './repairs.js';
 import { loadAdminView, bindAdminEvents } from './admin.js';
 import { loadInventoryView } from './inventory.js';
+import { loadClosingView } from './closing.js';
 import { animateView } from './ui.js';
 
 // Modal close listeners
@@ -120,6 +121,7 @@ export async function navigateTo(viewId, intent = null) {
             case "sales": await loadSalesView(); bindSalesEvents(); applySalesIntent(intent); break;
             case "repairs": await loadRepairs(intent); bindRepairEvents(); break;
             case "inventory": await loadInventoryView(intent); break;
+            case "closing": await loadClosingView(); break;
             case "admin": await loadAdminView(intent); bindAdminEvents(); break;
         }
     } catch (e) {
